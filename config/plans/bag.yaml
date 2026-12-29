@@ -1,0 +1,61 @@
+# 箱包动态查验计划（覆盖皮质纹理 / 五金 / 走线 / 防伪标）
+plan_id: bag-default
+version: 1.0.0
+description: 箱包通用查验计划：图像质量门禁 → OCR → 皮质/五金/走线视觉模型 → 证据检索 → 融合
+applies_to:
+  category: bag
+  model_codes: []
+  production_batches: []
+  factory_codes: []
+required_evidence:
+  - overview
+  - logo
+  - stitching
+  - serial
+  - hologram
+gates:
+  - id: quality-gate
+    when: before_fusion
+    required_evidence: [overview, logo, stitching, serial, hologram]
+    min_quality: 0.45
+    on_fail: request_resupply
+    message: 关键图片缺失或质量不达标，先补拍再判定
+  - id: fusion-gate
+    when: before_decision
+    required_evidence: [logo, stitching, serial]
+    on_fail: manual_review
+    message: 判别点证据不足，禁止直接下结论
+steps:
+  - id: image_quality
+    kind: image_quality
+    title: 图片质量检测
+    needs: []
+  - id: ocr
+    kind: ocr
+    title: 序列号/钢印 OCR
+    needs: [image_quality]
+    depends_on_evidence: [serial, hologram]
+  - id: visual_models
+    kind: visual_model
+    title: 视觉模型（皮质纹理/五金/走线/防伪标）
+    needs: [image_quality]
+    depends_on_evidence: [logo, stitching, serial, hologram]
+    params:
+      features: [leather_texture, hardware_engraving, stitching_pattern, hologram_pattern]
+  - id: retrieval
+    kind: retrieval
+    title: 批级证据检索
+    needs: [ocr]
+  - id: fusion
+    kind: fusion
+    title: 多模型证据融合
+    needs: [visual_models, retrieval, ocr]
+  - id: policy_decision
+    kind: policy
+    title: 决策门禁
+    needs: [fusion]
+weights:
+  leather_texture: 1.2
+  hardware_engraving: 1.3
+  stitching_pattern: 1.1
+  hologram_pattern: 1.5

@@ -1,0 +1,25 @@
+# 统一换行符：仓库内一律 LF，检出时按平台自动转换
+* text=auto eol=lf
+
+# Windows 脚本需要 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# 语言统计
+*.md text
+*.py text
+*.ts text
+*.vue text
+*.json text
+*.yaml text
+*.yml text

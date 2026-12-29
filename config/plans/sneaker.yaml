@@ -1,0 +1,61 @@
+# 鞋类动态查验计划（示例：覆盖中底走线 / 后跟 Logo / 鞋垫标 / 鞋盒标）
+plan_id: sneaker-default
+version: 1.0.0
+description: 鞋类通用查验计划：图像质量门禁 → OCR → 关键判别点视觉模型 → 证据检索 → 融合
+applies_to:
+  category: sneaker
+  model_codes: []
+  production_batches: []
+  factory_codes: []
+required_evidence:
+  - overview
+  - logo
+  - stitching
+  - inner_label
+  - box_label
+gates:
+  - id: quality-gate
+    when: before_fusion
+    required_evidence: [overview, logo, stitching, inner_label, box_label]
+    min_quality: 0.45
+    on_fail: request_resupply
+    message: 关键图片缺失或质量不达标，先补拍再判定
+  - id: fusion-gate
+    when: before_decision
+    required_evidence: [logo, stitching, inner_label]
+    on_fail: manual_review
+    message: 判别点证据不足，禁止直接下结论
+steps:
+  - id: image_quality
+    kind: image_quality
+    title: 图片质量检测（模糊/过暗/强反光/遮挡/角度）
+    needs: []
+  - id: ocr
+    kind: ocr
+    title: 标签 OCR（鞋盒标/鞋垫标/尺码标）
+    needs: [image_quality]
+    depends_on_evidence: [inner_label, box_label]
+  - id: visual_models
+    kind: visual_model
+    title: 关键判别点视觉模型（Logo 轮廓/走线/鞋垫标字体）
+    needs: [image_quality]
+    depends_on_evidence: [logo, stitching, inner_label]
+    params:
+      features: [logo_contour, stitching_pattern, label_font, sole_texture]
+  - id: retrieval
+    kind: retrieval
+    title: 批级证据检索与同款工艺差异比对
+    needs: [ocr]
+  - id: fusion
+    kind: fusion
+    title: 温度校准 + 加权 Log-Odds 融合
+    needs: [visual_models, retrieval, ocr]
+  - id: policy_decision
+    kind: policy
+    title: 决策门禁与置信度/冲突校准
+    needs: [fusion]
+weights:
+  logo_contour: 1.4
+  stitching_pattern: 1.2
+  label_font: 1.0
+  sole_texture: 0.8
