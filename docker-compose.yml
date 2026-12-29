@@ -1,0 +1,18 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: inspection-agent-platform:local
+    ports:
+      - "8000:8000"
+    environment:
+      INSPECTION_ENV: local
+      INSPECTION_MODEL_PROVIDER: fake
+      INSPECTION_API_KEYS: agent-local:agent,reviewer-local:reviewer,admin-local:admin
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz').status==200 else 1)"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
